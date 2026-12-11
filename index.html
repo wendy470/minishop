@@ -29,7 +29,8 @@
 
     <h2>Newsletter</h2>
     <form action="https://api.newsletter-example.com/subscribe" method="post">
-      <input type="text" name="email" placeholder="Votre email">
+      <label for="email">Votre email</label>
+      <input type="email" id="email" name="email" autocomplete="email" required>
       <button type="submit">S'abonner</button>
     </form>
   </main>
