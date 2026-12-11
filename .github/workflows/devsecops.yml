@@ -29,3 +29,41 @@ jobs:
         run: |
           docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest \
             detect --source /repo --verbose
+  docker:
+    needs: [secrets-scan, quality]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Nom d'image en minuscules
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+      - name: Lint du Dockerfile (Hadolint)
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: Dockerfile
+
+      - name: Build de l'image
+        run: docker build -t "$IMAGE:${{ github.sha }}" .
+
+      - name: Scan de l'image (Trivy)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ env.IMAGE }}:${{ github.sha }}
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Démarrer le site
+        run: |
+          docker run -d --name shop -p 8080:8080 "$IMAGE:${{ github.sha }}"
+          sleep 3
+
+      - name: Tests de fumée et en-têtes de sécurité
+        run: |
+          curl --fail -s http://localhost:8080/healthz
+          curl --fail -s http://localhost:8080/ | grep -q "MiniShop"
+          curl -sI http://localhost:8080/ | grep -i "content-security-policy"
+          curl -sI http://localhost:8080/ | grep -i "x-content-type-options: nosniff"
+          curl -sI http://localhost:8080/ | grep -i "x-frame-options"
+          ! curl -sI http://localhost:8080/ | grep -iE "^server: nginx/"
