@@ -59,7 +59,7 @@ jobs:
 
       - name: Démarrer le site
         run: |
-          docker run -d --name shop -p 8080:8080 "$IMAGE:${{ github.sha }}"
+          docker run -d --name shop -p 8080:80 "$IMAGE:${{ github.sha }}"
           sleep 3
 
       - name: Tests de fumée et en-têtes de sécurité
