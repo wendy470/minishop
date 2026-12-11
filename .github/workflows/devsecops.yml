@@ -18,6 +18,7 @@ jobs:
       - run: npm ci
       - run: npm run lint:html
       - run: npm run lint:css
+      - run: npm audit --audit-level=high
   secrets-scan:
     runs-on: ubuntu-latest
     steps:
